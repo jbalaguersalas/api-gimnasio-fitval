@@ -61,7 +61,13 @@ npm run start:dev                                                 # http://local
 
 En el `.env` hay que poner `DATABASE_URL` con la contraseña del `compose.yaml` y un `JWT_SECRET` cualquiera para firmar los tokens.
 
-`npm run lint` revisa el código. Es lo mismo que pasa GitHub Actions en cada pull request.
+Antes de subir cambios:
+
+- `npm run lint` revisa el código y falla si hay errores. `npm run lint:fix` corrige los que se pueden arreglar solos.
+- `npm run format:check` comprueba el formato de Prettier. `npm run format` lo arregla.
+- `npm test` pasa los tests unitarios y `npm run test:e2e` los de la API entera (necesita la base de datos arrancada).
+
+GitHub Actions hace estas mismas comprobaciones en cada pull request.
 
 ## Cómo he trabajado
 
