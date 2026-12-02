@@ -39,8 +39,10 @@ jobs:
         run: npm run lint
       - name: Formato con Prettier
         run: npm run format:check
-      - name: Tests unitarios
-        run: npm test
+      # --coverage imprime una tabla con el % de código que cubren los tests.
+      # De momento no hay un mínimo: solo sirve para verlo.
+      - name: Tests unitarios con cobertura
+        run: npm run test:cov
 
   e2e:
     runs-on: ubuntu-latest
