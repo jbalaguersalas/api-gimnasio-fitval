@@ -34,7 +34,50 @@ jobs:
           cache: npm
       - name: Instalar dependencias
         run: npm ci
+      # Sin --fix: si hay errores, el job falla en vez de arreglarlos a escondidas
       - name: Lint
         run: npm run lint
+      - name: Formato con Prettier
+        run: npm run format:check
       - name: Tests unitarios
         run: npm test
+
+  e2e:
+    runs-on: ubuntu-latest
+    # Una base de datos PostgreSQL de usar y tirar, solo para este job
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: alumno
+          POSTGRES_PASSWORD: ci_password
+          # El test de /health espera que la base se llame fitval
+          POSTGRES_DB: fitval
+        ports:
+          - 5432:5432
+        # Espera a que PostgreSQL acepte conexiones antes de seguir
+        options: >-
+          --health-cmd "pg_isready -U alumno -d fitval"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    # Valores de prueba, no son secretos reales
+    env:
+      DATABASE_URL: postgres://alumno:ci_password@localhost:5432/fitval
+      JWT_SECRET: secreto-solo-para-la-ci
+      PGPASSWORD: ci_password
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+      - name: Preparar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci
+      # Crea las tablas y mete los datos que usan los tests (Carla, las clases...)
+      - name: Cargar el esquema y los datos
+        run: psql -h localhost -U alumno -d fitval -v ON_ERROR_STOP=1 -f database/schema.sql
+      - name: Tests e2e
+        run: npm run test:e2e
