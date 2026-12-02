@@ -65,7 +65,7 @@ Antes de subir cambios:
 
 - `npm run lint` revisa el código y falla si hay errores. `npm run lint:fix` corrige los que se pueden arreglar solos.
 - `npm run format:check` comprueba el formato de Prettier. `npm run format` lo arregla.
-- `npm test` pasa los tests unitarios y `npm run test:e2e` los de la API entera (necesita la base de datos arrancada).
+- `npm test` pasa los tests unitarios (`npm run test:cov` también dice qué % del código cubren) y `npm run test:e2e` los de la API entera (necesita la base de datos arrancada).
 
 GitHub Actions hace estas mismas comprobaciones en cada pull request.
 
