@@ -16,7 +16,22 @@ const newClass = {
 
 describe('API de FitVal', () => {
   let app: INestApplication<App>;
+  let pool: Pool;
   let memberToken: string;
+  let staffToken: string;
+
+  // Cada ejecución usa emails nuevos para no chocar con usuarios de otras ejecuciones
+  const memberEmail = `test-${Date.now()}@fitval.com`;
+  const staffEmail = `staff-${Date.now()}@fitval.com`;
+
+  async function registerAndLogin(email: string): Promise<string> {
+    const user = { email, password: '12345678' };
+    await request(app.getHttpServer()).post('/api/v1/auth/register').send(user);
+    const login = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send(user);
+    return (login.body as { accessToken: string }).accessToken;
+  }
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -26,20 +41,24 @@ describe('API de FitVal', () => {
     app = moduleRef.createNestApplication();
     configureApp(app);
     await app.init();
+    pool = app.get(Pool);
 
-    const user = {
-      email: `test-${Date.now()}@fitval.com`,
-      password: '12345678',
-    };
-    await request(app.getHttpServer()).post('/api/v1/auth/register').send(user);
-    const login = await request(app.getHttpServer())
-      .post('/api/v1/auth/login')
-      .send(user);
-    memberToken = (login.body as { accessToken: string }).accessToken;
+    memberToken = await registerAndLogin(memberEmail);
+
+    // La API no deja registrarse como staff: se sube el rol con SQL, como haría un admin.
+    // Funciona aunque el token sea de antes, porque AuthGuard lee el rol de la base de datos.
+    staffToken = await registerAndLogin(staffEmail);
+    await pool.query("UPDATE users SET role = 'staff' WHERE email = $1", [
+      staffEmail,
+    ]);
   });
 
   afterAll(async () => {
-    await app.get(Pool).end();
+    // Borra los usuarios de prueba para dejar la base de datos como estaba
+    await pool.query('DELETE FROM users WHERE email = ANY($1)', [
+      [memberEmail, staffEmail],
+    ]);
+    await pool.end();
     await app.close();
   });
 
@@ -148,5 +167,46 @@ describe('API de FitVal', () => {
       .attach('photo', Buffer.from('hola'), 'foto.png');
 
     expect(response.status).toBe(401);
+  });
+
+  it('POST /api/v1/classes con token de staff crea la clase (201)', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/classes')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .send(newClass);
+    const created = response.body as { id: number };
+
+    // Se borra antes de comprobar nada para no dejar la clase en la base de datos
+    await pool.query('DELETE FROM classes WHERE id = $1', [created.id]);
+
+    expect(response.status).toBe(201);
+    expect(response.body).toMatchObject({
+      activity: 'Fuerza',
+      room: 'Sala 3',
+      spots: 15,
+      trainerName: 'Rubén Castro',
+    });
+  });
+
+  it('DELETE /api/v1/classes/:id con token de staff borra la clase (200)', async () => {
+    // La clase se crea con SQL para que este test no dependa del anterior
+    const inserted = await pool.query<{ id: number }>(
+      `INSERT INTO classes (activity, room, starts_at, spots, trainer_id)
+       VALUES ('Yoga', 'Sala 1', '2026-11-12T10:00:00Z', 10, 2)
+       RETURNING id`,
+    );
+    const id = inserted.rows[0].id;
+
+    const response = await request(app.getHttpServer())
+      .delete(`/api/v1/classes/${id}`)
+      .set('Authorization', `Bearer ${staffToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ id, activity: 'Yoga' });
+
+    const after = await request(app.getHttpServer()).get(
+      `/api/v1/classes/${id}`,
+    );
+    expect(after.status).toBe(404);
   });
 });
