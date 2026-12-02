@@ -39,10 +39,10 @@ jobs:
         run: npm run lint
       - name: Formato con Prettier
         run: npm run format:check
-      # --coverage imprime una tabla con el % de código que cubren los tests.
-      # De momento no hay un mínimo: solo sirve para verlo.
-      - name: Tests unitarios con cobertura
-        run: npm run test:cov
+      # Los tests unitarios, rápidos y sin base de datos.
+      # La cobertura se mide en el job e2e, con todos los tests juntos.
+      - name: Tests unitarios
+        run: npm test
 
   e2e:
     runs-on: ubuntu-latest
@@ -81,5 +81,7 @@ jobs:
       # Crea las tablas y mete los datos que usan los tests (Carla, las clases...)
       - name: Cargar el esquema y los datos
         run: psql -h localhost -U alumno -d fitval -v ON_ERROR_STOP=1 -f database/schema.sql
-      - name: Tests e2e
-        run: npm run test:e2e
+      # Tests unitarios + e2e a la vez, con la cobertura de los dos juntos:
+      # los e2e recorren la API de verdad, así que el número es el real
+      - name: Tests (unitarios + e2e) con cobertura
+        run: npm run test:cov:all
