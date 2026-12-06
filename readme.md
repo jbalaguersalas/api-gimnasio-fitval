@@ -47,7 +47,7 @@ Las rutas protegidas piden la cabecera `Authorization: Bearer <token>`. Todo usu
 - Las consultas están protegidas contra ataques a la base de datos.
 - No se puede borrar una clase que ya tiene reservas.
 
-Más en concreto: las contraseñas pasan por argon2 antes de guardarse. Todas las consultas usan parámetros (`$1`, `$2`) en vez de pegar el texto del usuario dentro del SQL. Y la API rechaza cualquier campo del body que no esté en el DTO.
+Más en concreto: las contraseñas pasan por argon2 antes de guardarse. Todas las consultas usan parámetros (`$1`, `$2`) en vez de pegar el texto del usuario dentro del SQL. Y la API rechaza cualquier campo del body que no esté en el DTO. Además, Helmet añade las cabeceras de seguridad, hay un límite de peticiones (más estricto en el login), el token se firma solo con HS256 y la API no arranca si falta `JWT_SECRET`. En GitHub, CodeQL revisa el código, Dependabot vigila las dependencias y la CI ejecuta `npm audit` en cada pull request.
 
 ## Cómo arrancarlo en mi ordenador
 
