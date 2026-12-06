@@ -1,5 +1,13 @@
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 export class ListClassesQueryDto {
   @IsOptional()
@@ -25,5 +33,6 @@ export class ListClassesQueryDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   activity?: string;
 }
