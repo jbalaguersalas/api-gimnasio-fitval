@@ -39,6 +39,7 @@ export class TrainersService {
   async create(dto: CreateTrainerDto): Promise<Trainer> {
     const client = await this.pool.connect();
 
+    // Transacción: o se guarda el monitor con todas sus especialidades, o nada
     try {
       await client.query('BEGIN');
 
@@ -70,6 +71,7 @@ export class TrainersService {
     } catch (error) {
       await client.query('ROLLBACK');
       if ((error as { code?: string }).code === '23505') {
+        // 23505: PostgreSQL avisa de que ese valor único ya existe
         throw new ConflictException(
           'Ya existe un monitor con ese DNI o correo',
         );

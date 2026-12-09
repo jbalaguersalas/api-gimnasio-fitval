@@ -11,6 +11,7 @@ import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
+    // Como máximo 20 peticiones por minuto y por IP
     ThrottlerModule.forRoot({
       throttlers: [{ ttl: 60_000, limit: 20 }],
       errorMessage: 'Demasiadas peticiones. Espera un poco.',

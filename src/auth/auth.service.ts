@@ -15,14 +15,16 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto): Promise<User> {
-    const hash = await argon2.hash(dto.password);
-    return this.usersService.create(dto.email, hash);
+    const passwordHash = await argon2.hash(dto.password);
+    return this.usersService.create(dto.email, passwordHash);
   }
 
   async login(dto: LoginDto): Promise<{ accessToken: string }> {
     const user = await this.usersService.findByEmail(dto.email);
-    const ok = user && (await argon2.verify(user.password_hash, dto.password));
-    if (!user || !ok) {
+    const passwordMatches =
+      user && (await argon2.verify(user.password_hash, dto.password));
+    // El mismo mensaje en los dos casos para no revelar qué correos existen
+    if (!user || !passwordMatches) {
       throw new UnauthorizedException('Email o contraseña incorrectos');
     }
 

@@ -20,7 +20,8 @@ import { CreateTrainerDto } from './dto/create-trainer.dto';
 import { PhotosService } from './photos.service';
 import { TrainersService } from './trainers.service';
 
-const photoPipe = new ParseFilePipe({
+// Solo imágenes PNG, JPEG o WebP de hasta 2 MB
+const photoValidation = new ParseFilePipe({
   validators: [
     new MaxFileSizeValidator({
       maxSize: 2 * 1024 * 1024,
@@ -56,8 +57,9 @@ export class TrainersController {
   @UseInterceptors(FileInterceptor('photo'))
   async uploadPhoto(
     @Param('id', ParseIntPipe) id: number,
-    @UploadedFile(photoPipe) file: Express.Multer.File,
+    @UploadedFile(photoValidation) file: Express.Multer.File,
   ) {
+    // Comprueba que el monitor existe (404) antes de guardar la imagen
     await this.trainersService.findOne(id);
     const photoUrl = await this.photosService.saveLocal(file);
     return this.trainersService.setPhoto(id, photoUrl);

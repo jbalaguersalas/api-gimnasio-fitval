@@ -12,6 +12,7 @@ const EXTENSIONS: Record<string, string> = {
 @Injectable()
 export class PhotosService {
   async saveLocal(file: Express.Multer.File): Promise<string> {
+    // Nombre aleatorio: nunca se usa el nombre que manda el usuario
     const fileName = randomUUID() + EXTENSIONS[file.mimetype];
     await mkdir('uploads', { recursive: true });
     await writeFile(join('uploads', fileName), file.buffer);
