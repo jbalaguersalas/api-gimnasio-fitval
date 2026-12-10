@@ -17,13 +17,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const request = http.getRequest<Request>();
     const response = http.getResponse<Response>();
 
-    const isHttp = exception instanceof HttpException;
-    const statusCode = isHttp
+    // Los errores que no son HTTP son fallos nuestros: 500 sin dar detalles
+    const isHttpError = exception instanceof HttpException;
+    const statusCode = isHttpError
       ? exception.getStatus()
       : HttpStatus.INTERNAL_SERVER_ERROR;
 
     let message: string | string[] = 'Error interno del servidor';
-    if (isHttp) {
+    if (isHttpError) {
       const body = exception.getResponse();
       message =
         typeof body === 'string'
@@ -31,6 +32,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
           : (body as { message: string | string[] }).message;
     }
 
+    // Solo los 500 van al log: los demás son errores del cliente
     if (statusCode === 500) {
       this.logger.error(
         `${request.method} ${request.originalUrl}`,

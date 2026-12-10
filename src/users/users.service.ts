@@ -32,6 +32,7 @@ export class UsersService {
       return toUser(result.rows[0]);
     } catch (error) {
       if (error instanceof DatabaseError && error.code === '23505') {
+        // 23505: PostgreSQL avisa de que ese valor único ya existe
         throw new ConflictException('Ese email ya está registrado');
       }
       throw error;

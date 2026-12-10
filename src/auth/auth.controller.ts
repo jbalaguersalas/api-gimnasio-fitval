@@ -26,6 +26,7 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(200)
+  // Más estricto que el límite global para frenar a quien prueba contraseñas
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);

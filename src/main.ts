@@ -9,6 +9,7 @@ if (existsSync('.env')) process.loadEnvFile();
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // Render va detrás de un proxy: así el límite de peticiones ve la IP real
   app.set('trust proxy', 1);
   configureApp(app);
   app.useStaticAssets('uploads', { prefix: '/uploads' });

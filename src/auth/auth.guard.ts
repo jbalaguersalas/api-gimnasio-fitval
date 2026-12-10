@@ -26,14 +26,11 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException('Falta el token');
     }
 
-    let payload: JwtPayload;
-    try {
-      payload = await this.jwtService.verifyAsync<JwtPayload>(token);
-    } catch {
-      throw new UnauthorizedException('Token no válido');
-    }
-
-    const user = await this.usersService.findById(payload.sub);
+    // Token falso, caducado o de un usuario ya borrado: el mismo 401
+    const payload = await this.jwtService
+      .verifyAsync<JwtPayload>(token)
+      .catch(() => null);
+    const user = payload && (await this.usersService.findById(payload.sub));
     if (!user) {
       throw new UnauthorizedException('Token no válido');
     }

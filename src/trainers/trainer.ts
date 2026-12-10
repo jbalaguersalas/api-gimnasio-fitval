@@ -14,6 +14,7 @@ export interface Trainer {
   specialties: string[];
 }
 
+// Llega una fila por especialidad: se juntan en un solo monitor
 export function toTrainer(rows: TrainerRow[]): Trainer {
   return {
     id: rows[0].id,

@@ -12,6 +12,11 @@ import { GymClass, GymClassPage, GymClassRow, toGymClass } from './gym-class';
 const SELECT_CLASSES = `SELECT c.id, c.activity, c.room, c.starts_at, c.spots, t.name AS trainer_name
   FROM classes c JOIN trainers t ON t.id = c.trainer_id`;
 
+// Si $1 es null, no filtra; si no, busca la actividad sin mirar mayúsculas
+const ACTIVITY_FILTER = `WHERE ($1::text IS NULL OR c.activity ILIKE '%' || $1 || '%')`;
+
+// Lista blanca: el usuario elige la clave y aquí está la columna real,
+// así nunca llega texto suyo al ORDER BY (que no admite parámetros $n)
 const SORT_COLUMNS = {
   startsAt: 'c.starts_at',
   activity: 'c.activity',
@@ -23,15 +28,9 @@ export class ClassesService {
   constructor(private readonly pool: Pool) {}
 
   async findAll(activity?: string): Promise<GymClass[]> {
-    if (activity) {
-      const result = await this.pool.query<GymClassRow>(
-        `${SELECT_CLASSES} WHERE c.activity ILIKE '%' || $1 || '%' ORDER BY c.starts_at`,
-        [activity],
-      );
-      return result.rows.map(toGymClass);
-    }
     const result = await this.pool.query<GymClassRow>(
-      `${SELECT_CLASSES} ORDER BY c.starts_at`,
+      `${SELECT_CLASSES} ${ACTIVITY_FILTER} ORDER BY c.starts_at`,
+      [activity || null],
     );
     return result.rows.map(toGymClass);
   }
@@ -42,20 +41,19 @@ export class ClassesService {
     const direction = order === 'desc' ? 'DESC' : 'ASC';
     const offset = (page - 1) * limit;
 
+    // c.id desempata para que el orden no cambie entre páginas
     const result = await this.pool.query<GymClassRow>(
-      `${SELECT_CLASSES}
-       WHERE ($1::text IS NULL OR c.activity ILIKE '%' || $1 || '%')
+      `${SELECT_CLASSES} ${ACTIVITY_FILTER}
        ORDER BY ${SORT_COLUMNS[sort]} ${direction}, c.id
        LIMIT $2 OFFSET $3`,
       [activity, limit, offset],
     );
 
-    const count = await this.pool.query<{ total: number }>(
-      `SELECT COUNT(*)::int AS total FROM classes c
-       WHERE ($1::text IS NULL OR c.activity ILIKE '%' || $1 || '%')`,
+    const countResult = await this.pool.query<{ total: number }>(
+      `SELECT COUNT(*)::int AS total FROM classes c ${ACTIVITY_FILTER}`,
       [activity],
     );
-    const total = count.rows[0].total;
+    const total = countResult.rows[0].total;
 
     return {
       data: result.rows.map(toGymClass),
@@ -88,14 +86,15 @@ export class ClassesService {
       );
     }
 
-    const result = await this.pool.query<{ id: number }>(
+    const inserted = await this.pool.query<{ id: number }>(
       `INSERT INTO classes (activity, room, starts_at, spots, trainer_id)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING id`,
       [dto.activity, dto.room, dto.startsAt, dto.spots, dto.trainerId],
     );
 
-    return this.findOne(result.rows[0].id);
+    // Se vuelve a leer para devolverla con el nombre del monitor
+    return this.findOne(inserted.rows[0].id);
   }
 
   async remove(id: number): Promise<GymClass> {
