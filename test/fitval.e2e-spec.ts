@@ -149,6 +149,15 @@ describe('API de FitVal', () => {
     expect(response.headers['x-powered-by']).toBeUndefined();
   });
 
+  it('las respuestas llevan una CSP sin comodines y Permissions-Policy', async () => {
+    const response = await request(app.getHttpServer()).get('/api/v1/plans');
+    const csp = response.headers['content-security-policy'];
+
+    expect(csp).toContain("font-src 'self' data:");
+    expect(csp).not.toContain('https:');
+    expect(response.headers['permissions-policy']).toContain('camera=()');
+  });
+
   it('GET /api/v1/trainers/1 trae a Carla con sus especialidades', async () => {
     const response = await request(app.getHttpServer()).get(
       '/api/v1/trainers/1',
